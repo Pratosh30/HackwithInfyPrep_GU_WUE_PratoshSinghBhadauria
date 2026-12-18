@@ -1,18 +1,47 @@
 class Solution {
-    public long minimumCost(int[] nums, int[] cost, int k) {
-        int n = nums.length;
-        long[] N = new long[n + 1], S = new long[n + 1], dp = new long[n + 1];
-        for (int i = 0; i < n; i++)
-            N[i + 1] = N[i] + nums[i];  // N[i] = sum(nums[:i])
-        for (int i = n - 1; i >= 0; i--)
-            S[i] = S[i + 1] + cost[i];  // S[i] = sum(cost[i:])
-
-        for (int j = 1; j <= n; j++) {
-            dp[j] = Long.MAX_VALUE;
-            for (int i = 0; i < j; i++)
-                dp[j] = Math.min(dp[j], dp[i] + (N[j] - N[i] + k) * S[i]);
+    private record Vec(long x, long y) {
+        Vec sub(Vec b) {
+            return new Vec(x - b.x, y - b.y);
         }
 
-        return dp[n];
+        long det(Vec b) {
+            return x * b.y - y * b.x;
+        }
+
+        long dot(Vec b) {
+            return x * b.x + y * b.y;
+        }
+    }
+
+    public long minimumCost(int[] nums, int[] cost, int k) {
+        int totalCost = 0;
+        for (int c : cost) {
+            totalCost += c;
+        }
+
+        Vec[] q = new Vec[nums.length + 1];
+        int n = 0;
+        q[n++] = new Vec(0, 0);
+        int sumNum = 0;
+        int sumCost = 0;
+        int j = 0;
+
+        for (int i = 0; i < nums.length; i++) {
+            sumNum += nums[i];
+            sumCost += cost[i];
+
+            Vec p = new Vec(-sumNum - k, 1);
+            while (j + 1 < n && p.dot(q[j]) >= p.dot(q[j + 1])) {
+                j++;
+            }
+            
+            p = new Vec(sumCost, p.dot(q[j]) + (long) sumNum * sumCost + k * totalCost);
+            while (n - j > 1 && q[n - 1].sub(q[n - 2]).det(p.sub(q[n - 1])) <= 0) {
+                n--;
+            }
+            q[n++] = p;
+        }
+
+        return q[n - 1].y;
     }
 }
